@@ -38,6 +38,9 @@ class Tokenizer:
     def tokens(self, text):
         return self.token.encode(text).tokens
 
+    def encode_batch(self, texts):
+        return [e.ids for e in self.token.encode_batch(texts)]
+
     def decode(self, ids):
         ids = [i for i in ids if i not in (PAD, BOS, EOS)]
         return self.token.decode(ids, skip_special_tokens=False)
