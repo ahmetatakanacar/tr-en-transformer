@@ -40,7 +40,8 @@ class TranslationTransformer(nn.Module):
         memory = self.transformer.encoder(self._embed(src), src_key_padding_mask=src_pad)
         return memory, src_pad
 
-    def decode(self, tgt_in, memory, src_pad):
+    def decode(self, tgt_in, memory, src_pad, last_only=False):
+        """tgt_in: (B, T) ids -> logits: (B, T, V), or (B, 1, V) if last_only."""
         T = tgt_in.size(1)
         causal = torch.triu(torch.ones(T, T, dtype=torch.bool, device=tgt_in.device), diagonal=1)
         h = self.transformer.decoder(
@@ -49,6 +50,8 @@ class TranslationTransformer(nn.Module):
             tgt_key_padding_mask=tgt_in == PAD,
             memory_key_padding_mask=src_pad,
         )
+        if last_only:
+            h = h[:, -1:]         
         return self.out(h)
 
     def forward(self, src, tgt_in):
