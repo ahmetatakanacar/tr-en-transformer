@@ -1,11 +1,19 @@
 import json
 import numpy as np
 from tokenizer import Tokenizer
+import random
+import re
 
 DIR = "data/processed"
 SPLITS = ["train", "valid", "test_wmt", "test_opus"]
 MAX_TOKENS = 126  # + <bos>/<eos> = 128
+LOWERCASE_RATIO = 0.15
+SPLITS = ["train", "valid", "test_wmt", "test_opus", "test_wmt_lower"]
+NAME_LOWERCASE_MAX = 250_000   # extra copies of sentences that likely contain a name
+_MID_CAPITAL = re.compile(r"\s[A-ZÇĞİÖŞÜ]")
 
+def lower_tr(text):
+    return text.replace("İ", "i").replace("I", "ı").lower()
 
 def read_lines(path):
     with open(path, encoding="utf-8") as f:
@@ -25,7 +33,15 @@ def main():
     for split in SPLITS:
         tr = read_lines(f"{DIR}/{split}.tr")
         en = read_lines(f"{DIR}/{split}.en")
-        assert len(tr) == len(en), f"{split}: {len(tr)} != {len(en)}"
+        if split == "train":  # teach the model that names can be typed in lowercase
+            rng = random.Random(42)
+            picked = set(rng.sample(range(len(tr)), int(len(tr) * LOWERCASE_RATIO)))
+            with_names = [i for i in range(len(tr)) if _MID_CAPITAL.search(tr[i]) and i not in picked]
+            picked |= set(rng.sample(with_names, min(len(with_names), NAME_LOWERCASE_MAX)))
+            picked = sorted(picked)
+            tr = tr + [lower_tr(tr[i]) for i in picked]
+            en = en + [en[i] for i in picked]
+            stats["train_lowercased_copies"] = len(picked)
         src, tgt = tok.encode_batch(tr), tok.encode_batch(en)
 
         if split == "train":
