@@ -12,7 +12,7 @@ device = "cuda" if torch.cuda.is_available() else "cpu"
 
 MAX_TOKENS = 8192        
 ACCUM_STEPS = 3          
-EPOCHS = 30
+EPOCHS = 5
 WARMUP = 4000
 D_MODEL = 512
 DROPOUT = 0.2
@@ -21,6 +21,9 @@ CLIP_NORM = 1.0
 KEEP_LAST = 5
 CHECKPOINT_DIR = "checkpoints"
 MODEL_PATH = f"{CHECKPOINT_DIR}/model.pt"
+INIT_FROM = "checkpoints_v2/model_avg.pt" 
+START_STEP = 23700
+FINETUNE_WARMUP = 500
 
 tokenizer = Tokenizer()
 train_dataloader = make_loader("train", MAX_TOKENS, shuffle=True)
@@ -34,6 +37,12 @@ valid_refs = [valid_refs[i] for batch in valid_dataloader.batch_sampler for i in
 def noam(step):
     step = max(step, 1)
     return D_MODEL ** -0.5 * min(step ** -0.5, step * WARMUP ** -1.5)
+
+def lr_lambda(step):
+
+    if INIT_FROM is None:
+        return noam(step)
+    return noam(START_STEP + step) * min(1.0, (step + 1) / FINETUNE_WARMUP)
 
 def train_step(model, dataloader, loss_fn, optimizer, scheduler, device):
 
@@ -124,14 +133,18 @@ def train(model, train_dataloader, valid_dataloader, optimizer, scheduler, loss_
     return results
 
 if __name__ == "__main__":
-    
+
     torch.manual_seed(42)
     torch.cuda.manual_seed(42)
 
     model = TranslationTransformer(vocab_size=tokenizer.vocab_size, dropout=DROPOUT).to(device)
+    if INIT_FROM:
+        model.load_state_dict(torch.load(INIT_FROM, map_location=device))
+        print("initialized from", INIT_FROM)
+
     loss_fn = nn.CrossEntropyLoss(ignore_index=PAD, label_smoothing=LABEL_SMOOTHING)
     optimizer = torch.optim.Adam(model.parameters(), lr=1.0, betas=(0.9, 0.98), eps=1e-9)
-    scheduler = torch.optim.lr_scheduler.LambdaLR(optimizer, lr_lambda=noam)
+    scheduler = torch.optim.lr_scheduler.LambdaLR(optimizer, lr_lambda=lr_lambda)
 
     results = train(
         model,
@@ -144,4 +157,4 @@ if __name__ == "__main__":
         device=device,
     )
 
-    print(f"bleu: {max(results['valid_bleu']):.2f}")
+    print(f"done, best valid bleu: {max(results['valid_bleu']):.2f}")
