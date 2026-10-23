@@ -10,7 +10,7 @@ from tokenizer import PAD, Tokenizer
 device = "cuda" if torch.cuda.is_available() else "cpu"
 
 MAX_TOKENS = 8192
-SPLITS = ["valid", "test_wmt", "test_opus"]
+SPLITS = ["valid", "test_wmt", "test_opus", "test_wmt_lower"]
 BEAM_SIZES = [1, 4]
 
 tokenizer = Tokenizer()
@@ -31,8 +31,10 @@ def translate_split(model, split, beam_size=1):
     loader = make_loader(split, MAX_TOKENS, shuffle=False)
     # the loader is sorted by length, so put sources and references in the same order
     order = [i for batch in loader.batch_sampler for i in batch]
-    srcs = [read_lines(f"data/processed/{split}.tr")[i] for i in order]
-    refs = [read_lines(f"data/processed/{split}.en")[i] for i in order]
+    all_srcs = read_lines(f"data/processed/{split}.tr")
+    all_refs = read_lines(f"data/processed/{split}.en")
+    srcs = [all_srcs[i] for i in order]
+    refs = [all_refs[i] for i in order]
 
     hyps = []
     with torch.inference_mode(), torch.autocast(device_type="cuda", dtype=torch.bfloat16):
