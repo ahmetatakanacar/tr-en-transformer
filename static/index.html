@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Türkçe → İngilizce Çeviri</title>
+  <meta name="description" content="Sıfırdan eğitilmiş bir Transformer ile Türkçeden İngilizceye makine çevirisi.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%231d6b4e'/%3E%3Cpath d='M6 16h19M19 10l6 6-6 6' fill='none' stroke='%23f3f4ef' stroke-width='2.5'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/static/style.css">
+  <script src="/static/app.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#source">Çeviri alanına geç</a>
+
+  <div class="page">
+    <header class="masthead">
+      <p class="wordmark">tr-en <span class="wordmark-sub">transformer</span></p>
+
+      <div class="status" id="status" data-state="checking">
+        <span class="status-dot" aria-hidden="true"></span>
+        <span class="status-text" id="status-text" role="status">Servis kontrol ediliyor…</span>
+        <button type="button" class="link-button" id="status-retry" hidden>Yeniden dene</button>
+      </div>
+    </header>
+
+    <main>
+      <section class="intro">
+        <h1>Türkçeden <em>İngilizceye</em></h1>
+        <p class="lede">Sıfırdan eğitilmiş küçük bir çeviri modeli. Türkçe yaz, İngilizcesini oku; hatalarını da dürüstçe gör.</p>
+      </section>
+
+      <form id="form" novalidate>
+        <div class="stage" id="stage" data-state="idle">
+          <section class="panel panel-source" aria-labelledby="source-label">
+            <div class="panel-head">
+              <label class="lang" id="source-label" for="source">
+                <span class="lang-code" aria-hidden="true">tr</span>Türkçe
+              </label>
+            </div>
+            <textarea
+              id="source"
+              name="text"
+              lang="tr"
+              rows="6"
+              autocomplete="off"
+              autocapitalize="off"
+              placeholder="Çevirmek istediğin metni buraya yaz…"
+              aria-describedby="counter limit-hint"
+            ></textarea>
+            <div class="panel-foot">
+              <span class="counter" id="counter" data-level="ok">0 / 2.000</span>
+              <span class="limit-hint" id="limit-hint" role="status"></span>
+            </div>
+          </section>
+
+          <div class="seam" aria-hidden="true">
+            <span class="seam-mark">
+              <svg viewBox="0 0 24 12" width="24" height="12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square">
+                <path d="M1 6h21M17 1l5 5-5 5"/>
+              </svg>
+            </span>
+          </div>
+
+          <section class="panel panel-target" aria-labelledby="target-label">
+            <div class="panel-head">
+              <h2 class="lang" id="target-label">
+                <span class="lang-code" aria-hidden="true">en</span>English
+              </h2>
+              <button type="button" class="link-button" id="copy" disabled>Kopyala</button>
+            </div>
+            <div class="output" id="output" lang="en" aria-live="polite" aria-busy="false">
+              <p class="placeholder" lang="tr">Çeviri burada görünecek.</p>
+            </div>
+            <div class="panel-foot">
+              <span class="meta" id="meta"></span>
+            </div>
+          </section>
+        </div>
+
+        <div class="controls">
+          <div class="submit">
+            <span class="shortcut" id="shortcut"><kbd>Ctrl</kbd> <kbd>Enter</kbd></span>
+            <button type="submit" class="btn-primary" id="translate">Çevir</button>
+          </div>
+        </div>
+
+        <p class="error" id="error" role="alert" hidden></p>
+      </form>
+
+      <section class="examples" aria-labelledby="examples-title">
+        <h2 id="examples-title">Birkaç cümle dene</h2>
+        <ul class="example-list" id="examples"></ul>
+      </section>
+    </main>
+
+    <footer class="colophon">
+      <p class="card">
+        Kodlayıcı–kod çözücü Transformer (Vaswani vd., 2017), PyTorch <code>nn.Transformer</code> ile sıfırdan eğitildi
+        · 60 milyon parametre · 32 bin parçalık ortak BPE sözlüğü · yaklaşık 4,4 milyon cümle çifti (WMT16, OPUS-100, TED2020, WikiMatrix, CCMatrix)
+        · newstest2016'da BLEU 26,1 (ışın araması, k = 4)
+      </p>
+      <p class="caveat">Deyimleri kelimesi kelimesine çevirebilir. İsimleri büyük harfle yazarsan daha iyi tanır.</p>
+    </footer>
+  </div>
+
+  <span class="sr-only" id="copy-status" role="status"></span>
+</body>
+</html>
