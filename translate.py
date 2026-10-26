@@ -8,9 +8,10 @@ from tokenizer import Tokenizer
 
 device = "cuda" if torch.cuda.is_available() else "cpu"
 
-MODEL_PATH = "checkpoints/model_avg.pt"
+MODEL_PATH = "checkpoints_v5/model.pt"
+TOKENIZER_PATH = "checkpoints_v5/tokenizer.json"   # the tokenizer the model was trained with
 
-tokenizer = Tokenizer()
+tokenizer = Tokenizer(TOKENIZER_PATH)
 model = TranslationTransformer(vocab_size=tokenizer.vocab_size).to(device)
 model.load_state_dict(torch.load(MODEL_PATH, map_location=device))
 model.eval()
@@ -32,7 +33,9 @@ def translate_sentence(sentence, beam_size=4):
     ids = tokenizer.encode(sentence, add_eos=True)
     src = torch.tensor([ids], device=device)
 
-    with torch.inference_mode(), torch.autocast(device_type="cuda", dtype=torch.bfloat16):
+    
+    with torch.inference_mode(), torch.autocast(device_type=device, dtype=torch.bfloat16,
+                                                 enabled=device == "cuda"):
         if beam_size == 1:
             out = greedy_decode(model, src)[0].tolist()
         else:
@@ -41,9 +44,12 @@ def translate_sentence(sentence, beam_size=4):
 
 
 def translate(text, beam_size=4):
-    text = fix_turkish_mojibake(normalize(text))
-    sentences = [capitalize(s) for s in split_sentences(text)]
-    return " ".join(translate_sentence(s, beam_size) for s in sentences)
+    lines = []
+    for line in text.splitlines():
+        line = fix_turkish_mojibake(normalize(line))
+        sentences = [capitalize(s) for s in split_sentences(line)]
+        lines.append(" ".join(translate_sentence(s, beam_size) for s in sentences))
+    return "\n".join(lines).strip()
 
 
 if __name__ == "__main__":
