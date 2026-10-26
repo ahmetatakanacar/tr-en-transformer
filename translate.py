@@ -8,8 +8,8 @@ from tokenizer import Tokenizer
 
 device = "cuda" if torch.cuda.is_available() else "cpu"
 
-MODEL_PATH = "checkpoints/model.pt"                 # written by train.py
-TOKENIZER_PATH = "data/processed/tokenizer.json"    # written by tokenizer.py
+MODEL_PATH = "checkpoints/model.pt"
+TOKENIZER_PATH = "data/processed/tokenizer.json"
 
 tokenizer = Tokenizer(TOKENIZER_PATH)
 model = TranslationTransformer(vocab_size=tokenizer.vocab_size).to(device)
