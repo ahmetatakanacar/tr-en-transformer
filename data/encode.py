@@ -1,15 +1,15 @@
 import json
-import numpy as np
-from tokenizer import Tokenizer
 import random
 import re
 
+import numpy as np
+from tokenizer import Tokenizer
+
 DIR = "data/processed"
-SPLITS = ["train", "valid", "test_wmt", "test_opus"]
 MAX_TOKENS = 126  # + <bos>/<eos> = 128
 LOWERCASE_RATIO = 0.15
 SPLITS = ["train", "valid", "test_wmt", "test_opus", "test_wmt_lower"]
-NAME_LOWERCASE_MAX = 250_000   # extra copies of sentences that likely contain a name
+NAME_LOWERCASE_MAX = 1_000_000   # extra copies of sentences that likely contain a name
 _MID_CAPITAL = re.compile(r"\s[A-ZÇĞİÖŞÜ]")
 
 def lower_tr(text):
