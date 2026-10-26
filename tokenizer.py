@@ -5,7 +5,7 @@ SPECIALS = ["<pad>", "<unk>", "<bos>", "<eos>"]
 PAD, UNK, BOS, EOS = 0, 1, 2, 3
 MODEL_PATH = "data/processed/tokenizer.json"
 
-def train(vocab_size=16000, min_frequency=2):
+def train(vocab_size=32000, min_frequency=2):
 
     token = HFTokenizer(models.BPE(unk_token="<unk>"))
     token.normalizer = normalizers.NFKC()
