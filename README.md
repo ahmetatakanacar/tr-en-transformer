@@ -1,85 +1,87 @@
 # tr-en-transformer
 
-"Attention Is All You Need" makalesindeki encoder–decoder Transformer ile Türkçeden İngilizceye
-makine çevirisi. Model tek bir RTX 4060 Ti üzerinde sıfırdan eğitildi ve FastAPI ile web
-uygulamasına dönüştürüldü.
+Turkish → English machine translation with the encoder–decoder Transformer from
+"Attention Is All You Need". The model was trained from scratch on a single RTX 4060 Ti and
+served as a web app with FastAPI.
 
-**newstest2016: 26,1 BLEU / 52,2 chrF++** (ışın araması k = 4, 60 milyon parametre, 4,4 milyon cümle çifti)
+**newstest2016: 26.1 BLEU / 52.2 chrF++** (beam search k = 4, 60M parameters, 4.4M sentence pairs)
 
 ```
 TR  Merhaba ben Atakan. Yazılım mühendisliği öğrencisiyim. Bu benim NLP projem.
 EN  Hi, I'm Atakan. I'm a software engineering student. This is my NLP project.
 ```
 
-![Web arayüzü](images/translate.png)
+![Web interface](images/translate.png)
 
-## Sonuçlar
+## Results
 
-| Test seti | Alan | BLEU | chrF++ |
+| Test set | Domain | BLEU | chrF++ |
 |---|---|---|---|
-| newsdev2016 (doğrulama) | haber | 28,58 | 54,03 |
-| newstest2016 | haber | 26,14 | 52,16 |
-| newstest2016, küçük harfli girdi | haber | 25,39 | 51,63 |
-| OPUS-100 test | altyazı, karışık | 25,38 | 45,10 |
+| newsdev2016 (validation) | news | 28.58 | 54.03 |
+| newstest2016 | news | 26.14 | 52.16 |
+| newstest2016, lowercased input | news | 25.39 | 51.63 |
+| OPUS-100 test | subtitles, mixed | 25.38 | 45.10 |
 
-Skorlar sacreBLEU ile, ışın araması (k = 4) kullanılarak hesaplandı.
+Scores are computed with sacreBLEU using beam search (k = 4).
 
-### Gelişim
+### Progress
 
-| Sürüm | Değişiklik | newstest2016 |
+| Version | Change | newstest2016 |
 |---|---|---|
-| v1 | 1,08M cümle çifti (WMT16 + OPUS-100), 16 bin parçalık sözlük | 20,26 |
-| v2 | Türkçe cümlelerin %15'inin küçük harfli kopyası | 20,33 |
-| v3 | İsim içeren cümlelerin küçük harfli kopyası | 20,58 |
-| v4 | 4,4M cümle çifti (+ TED2020, WikiMatrix, CCMatrix), 32 bin parçalık sözlük | 25,89 |
-| **v5** | v4'ün 4 epoch daha eğitilmesi | **26,14** |
+| v1 | 1.08M sentence pairs (WMT16 + OPUS-100), 16k vocabulary | 20.26 |
+| v2 | lowercased copies of 15% of the Turkish sentences | 20.33 |
+| v3 | lowercased copies of sentences that contain names | 20.58 |
+| v4 | 4.4M sentence pairs (+ TED2020, WikiMatrix, CCMatrix), 32k vocabulary | 25.89 |
+| **v5** | v4 trained for 4 more epochs | **26.14** |
 
-- **Küçük harf artırması:** ilk model küçük harfle yazılan cümlelerde 4,7 BLEU kaybediyordu.
-  Türkçe cümlelerin küçük harfli kopyalarını eklemek bu farkı 0,75 BLEU'ya indirdi.
-- **Daha fazla veri:** veriyi dört katına çıkarmak en büyük kazancı sağladı (+5,3 BLEU).
-- **Işın araması**, en olası kelimeyi seçen greedy çözümlemeye göre +0,1 ile +0,6 BLEU getiriyor.
+- **Lowercase augmentation:** the first model lost 4.7 BLEU on sentences typed in lowercase.
+  Adding lowercased copies of Turkish sentences reduced the gap to 0.75 BLEU.
+- **More data:** four times more data gave the largest gain (+5.3 BLEU).
+- **Beam search** adds +0.1 to +0.6 BLEU over greedy decoding, which always picks the most
+  likely word.
 
 ## Model
 
 | | |
 |---|---|
-| Mimari | Transformer-base, PyTorch `nn.Transformer` |
-| Katmanlar | 6 encoder + 6 decoder, d_model 512, 8 head, FFN 2048 |
-| Normalizasyon | Pre-LN (makaledeki Post-LN'e göre daha kararlı eğitim) |
-| Pozisyon | sinüs tabanlı pozisyon kodlaması |
-| Sözlük | Türkçe ve İngilizce için ortak 32 bin parçalık BPE, paylaşılan embedding ağırlıkları |
-| Parametre | 60,5 milyon |
+| Architecture | Transformer-base, PyTorch `nn.Transformer` |
+| Layers | 6 encoder + 6 decoder, d_model 512, 8 heads, FFN 2048 |
+| Normalization | Pre-LN (more stable training than the paper's Post-LN) |
+| Positions | sinusoidal positional encoding |
+| Vocabulary | one shared 32k BPE vocabulary for Turkish and English, tied embedding weights |
+| Parameters | 60.5M |
 
-## Veri
+## Data
 
-| Kaynak | Alan | Ham | Temizlik sonrası |
+| Source | Domain | Raw | After cleaning |
 |---|---|---|---|
-| WMT16 TR-EN | haber | 205.756 | 202.918 |
-| OPUS-100 | altyazı, karışık | 1.000.000 | 882.131 |
-| TED2020 | konuşma | 367.612 | 365.153 |
-| WikiMatrix | Vikipedi | 84.501 | 84.190 |
-| CCMatrix (1M–4M arası satırlar) | web | 3.000.000 | 2.909.850 |
-| **Toplam** | | | **4.428.367** |
+| WMT16 TR-EN | news | 205,756 | 202,918 |
+| OPUS-100 | subtitles, mixed | 1,000,000 | 882,131 |
+| TED2020 | talks | 367,612 | 365,153 |
+| WikiMatrix | Wikipedia | 84,501 | 84,190 |
+| CCMatrix (rows 1M–4M) | web | 3,000,000 | 2,909,850 |
+| **Total** | | | **4,428,367** |
 
-Temizlik adımları: Unicode ve tırnak normalizasyonu, bozuk Türkçe karakterlerin onarımı
-(`Baþlangýç` → `Başlangıç`), boş ve aynı cümlelerin, uzunluk oranı tutmayan çiftlerin,
-tekrarların ve test setlerinde geçen cümlelerin atılması, fastText ile dil kontrolü.
+Cleaning steps: Unicode and quote normalization, repair of broken Turkish characters
+(`Baþlangýç` → `Başlangıç`), removal of empty and identical pairs, pairs with a mismatched
+length ratio, duplicates and sentences that appear in the test sets, and a language check
+with fastText.
 
-## Eğitim
+## Training
 
 | | |
 |---|---|
-| Batch | adım başına yaklaşık 24 bin token, uzunluğa göre gruplanmış |
-| Optimizer | Adam, 4.000 adım warmup'lı Noam öğrenme oranı |
-| Düzenlileştirme | label smoothing 0,1, dropout 0,1 |
-| Hassasiyet | bfloat16 |
-| Süre | v4 yaklaşık 7 saat, v5 yaklaşık 4 saat daha (RTX 4060 Ti 16 GB) |
+| Batch | about 24k tokens per step, grouped by length |
+| Optimizer | Adam with the Noam learning-rate schedule, 4,000 warmup steps |
+| Regularization | label smoothing 0.1, dropout 0.1 |
+| Precision | bfloat16 |
+| Time | about 7 hours for v4, 4 more hours for v5 (RTX 4060 Ti 16 GB) |
 
-## Çalıştırma
+## Running it
 
-Model ağırlıkları repoda bulunmuyor. Uygulamayı çalıştırmak için önce modeli eğitmeniz gerekiyor.
+The model weights are not included in the repository. To run the app, train the model first.
 
-### Kurulum
+### Setup
 
 ```bash
 python -m venv .venv
@@ -87,67 +89,68 @@ python -m venv .venv
 pip install -r requirements.txt
 ```
 
-### Modeli eğitme
+### Training the model
 
 ```bash
-python data/prepare.py          # 5 kaynağı indir, temizle, birleştir
-python tokenizer.py             # 32 bin parçalık BPE tokenizer'ı eğit
-python -m data.encode           # token'lara çevir, küçük harfli kopyaları ekle
-python train.py                 # 7 epoch eğit
-python evaluate.py              # BLEU ve chrF++ ölçümü
+python data/prepare.py          # download, clean and merge the 5 sources
+python tokenizer.py             # train the 32k BPE tokenizer
+python -m data.encode           # tokenize and add the lowercased copies
+python train.py                 # train for 7 epochs
+python evaluate.py              # BLEU and chrF++
 ```
 
-`data/prepare.py`, fastText dil modelini `data/raw/lid.176.ftz` konumunda bekler
-([indir](https://dl.fbaipublicfiles.com/fasttext/supervised-models/lid.176.ftz)).
-`train.py` v4 düzeyinde bir model üretir. Final model bunun üzerine 4 epoch daha eğitildi.
+`data/prepare.py` expects fastText's language ID model at `data/raw/lid.176.ftz`
+([download](https://dl.fbaipublicfiles.com/fasttext/supervised-models/lid.176.ftz)).
+`train.py` produces a model at the v4 level. The final model was trained for 4 more epochs
+on top of it.
 
-### Web uygulaması
+### Web app
 
-Eğitim bitince model `checkpoints/model.pt`, tokenizer `data/processed/tokenizer.json`
-konumunda olur ve uygulama bu ikisini kullanır:
+After training, the model is at `checkpoints/model.pt` and the tokenizer at
+`data/processed/tokenizer.json`, and the app uses both:
 
 ```bash
 uvicorn app:app
 ```
 
-http://localhost:8000 adresini açın.
+Open http://localhost:8000.
 
-![Örnek cümleler](images/examples.png)
+![Example sentences](images/examples.png)
 
-### Testler
+### Tests
 
 ```bash
 python -m pytest
 ```
 
-Testler küçük bir modelle çalışır, GPU ya da eğitilmiş model gerektirmez.
+The tests use a tiny model, so they need no GPU and no trained weights.
 
-## Proje yapısı
+## Project structure
 
 ```
 data/
-  prepare.py      veriyi indirir, temizler, birleştirir
-  filters.py      temizlik filtreleri
-  langcheck.py    fastText ile dil kontrolü
-  encode.py       metni token dizilerine çevirir
-  loader.py       uzunluğa göre gruplanmış batch'ler
-tokenizer.py      ortak BPE tokenizer
+  prepare.py      downloads, cleans and merges the data
+  filters.py      cleaning filters
+  langcheck.py    language check with fastText
+  encode.py       turns text into token arrays
+  loader.py       length-grouped batches
+tokenizer.py      shared BPE tokenizer
 model.py          encoder–decoder Transformer
-decode.py         greedy ve ışın araması
-train.py          eğitim döngüsü
-average_checkpoints.py  son epoch'ların ortalaması (isteğe bağlı)
-evaluate.py       BLEU / chrF++ ölçümü
-translate.py      çeviri fonksiyonu
-app.py            FastAPI servisi
-static/           web arayüzü
-images/           README görselleri
-results/          eğitim eğrileri ve test çevirileri
-tests/            testler
+decode.py         greedy decoding and beam search
+train.py          training loop
+average_checkpoints.py  average of the last epochs (optional)
+evaluate.py       BLEU / chrF++ evaluation
+translate.py      translation function
+app.py            FastAPI service
+static/           web interface
+images/           README screenshots
+results/          training curves and test set translations
+tests/            tests
 ```
 
-## Kaynaklar
+## References
 
-- Vaswani vd., 2017. *Attention Is All You Need.*
-- Veri: [WMT16](https://www.statmt.org/wmt16/), [OPUS-100](https://huggingface.co/datasets/Helsinki-NLP/opus-100),
-  TED2020, WikiMatrix ve CCMatrix ([OPUS](https://opus.nlpl.eu/) ve
-  [sentence-transformers](https://huggingface.co/sentence-transformers) üzerinden)
+- Vaswani et al., 2017. *Attention Is All You Need.*
+- Data: [WMT16](https://www.statmt.org/wmt16/), [OPUS-100](https://huggingface.co/datasets/Helsinki-NLP/opus-100),
+  TED2020, WikiMatrix and CCMatrix (via [OPUS](https://opus.nlpl.eu/) and
+  [sentence-transformers](https://huggingface.co/sentence-transformers))
