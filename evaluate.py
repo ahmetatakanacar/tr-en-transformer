@@ -50,7 +50,7 @@ def translate_split(model, split, beam_size=1):
 
 if __name__ == "__main__":
 
-    path = sys.argv[1] if len(sys.argv) > 1 else "checkpoints_v5/model.pt"
+    path = sys.argv[1] if len(sys.argv) > 1 else "checkpoints/model.pt"
     model = load_model(path)
 
     for beam_size in BEAM_SIZES:
