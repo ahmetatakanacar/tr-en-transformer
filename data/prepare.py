@@ -7,8 +7,22 @@ from langcheck import LangChecker
 
 OUT_DIR = "data/processed"
 
+TED2020 = "sentence-transformers/parallel-sentences-talks"
+WIKIMATRIX = "sentence-transformers/parallel-sentences-wikimatrix"
+CCMATRIX = "sentence-transformers/parallel-sentences-ccmatrix"
+CCMATRIX_START = 1_000_000
+CCMATRIX_END = 4_000_000
+
 def pairs_of(split):
     return [(r["tr"], r["en"]) for r in split["translation"]]
+
+def st_pairs(ds):
+    """sentence-transformers parallel sets have the columns english / non_english."""
+    return [(r["non_english"], r["english"]) for r in ds]
+
+def load_ccmatrix():
+    ds = load_dataset(CCMATRIX, "en-tr", split="train", streaming=True)
+    return st_pairs(ds.skip(CCMATRIX_START).take(CCMATRIX_END - CCMATRIX_START))
 
 def prep_eval(pairs):
     return [(fix_turkish_mojibake(normalize(tr)), normalize(en)) for tr, en in pairs]
@@ -39,8 +53,16 @@ def main():
 
     checker = LangChecker()
     stats, train = {}, []
-    for name, split in (("wmt16", wmt["train"]), ("opus100", opus["train"])):
-        kept, st = clean_pairs(pairs_of(split), eval_sent, lang_check=checker.ok)
+
+    sources = [
+        ("wmt16", lambda: pairs_of(wmt["train"])),
+        ("opus100", lambda: pairs_of(opus["train"])),
+        ("ted2020", lambda: st_pairs(load_dataset(TED2020, "en-tr", split="train"))),
+        ("wikimatrix", lambda: st_pairs(load_dataset(WIKIMATRIX, "en-tr", split="train"))),
+        ("ccmatrix", load_ccmatrix),
+    ]
+    for name, load in sources:
+        kept, st = clean_pairs(load(), eval_sent, lang_check=checker.ok)
         stats[name] = dict(st)
         print(name, dict(st))
         train.extend(kept)
