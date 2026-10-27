@@ -20,28 +20,28 @@
 
   const EXAMPLES = [
     {
-      tag: 'haber başlığı',
-      text: 'Elton John ve Rusya Devlet Başkanı Vladimir Putin eşcinsel haklarını görüşmek üzere bir araya gelecek',
+      tag: 'günlük konuşma',
+      text: 'Bugün hava çok güzel, akşam yürüyüşe çıkalım mı?',
+    },
+    {
+      tag: 'günlük konuşma',
+      text: 'Toplantıyı yarın saat ona erteleyebilir miyiz?',
+    },
+    {
+      tag: 'teknik',
+      text: 'Model, eğitim verisini ezberlemek yerine genelleme yapmayı öğrenir.',
     },
     {
       tag: 'haber',
-      text: 'Juncker, "Bu para Türkiye için değil Türkiye\'deki Suriyeli mülteciler için."',
-    },
-    {
-      tag: 'günlük konuşma',
-      text: 'Seni uyandırmak zorundaydık.',
-    },
-    {
-      tag: 'günlük konuşma',
-      text: 'Tamam, yarın konuşuruz.',
+      text: 'Merkez Bankası faiz oranlarını sabit tutma kararı aldı.',
     },
     {
       tag: 'uzun, yan cümleli',
-      text: 'Avrupa\'nın tüm mültecilere ev sahipliği yapamayacağını söyleyen Dalai Lama, mevcut mülteci krizine gerçek çözümün Orta Doğu\'da yattığını ekledi.',
+      text: 'Yapay zeka alanındaki gelişmeler, yazılım mühendislerinin çalışma şeklini hızla değiştiriyor ve yeni beceriler öğrenmeyi zorunlu hale getiriyor.',
     },
     {
       tag: 'iki cümle',
-      text: 'Federal Kriminal Dairesi, İstanbul saldırısının ardından dört uzmanı İstanbul\'a göndermişti. Münch, saldırının hedefinin Alman vatandaşları değil, Türkiye olduğunu söyledi.',
+      text: 'Dün akşam İstanbul\'da yağmur başladı. Sabaha kadar durmadı.',
     },
   ];
 
